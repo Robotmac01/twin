@@ -47,4 +47,11 @@ Without virtax: `npm run check && sudo npm test`.
 | `probes/` | Seven small apps whose behavior is known |
 | `src/noise.ts` | Runs all of them and checks each verdict |
 
-Written with Claude. Apache-2.0.
+## Credits
+
+- Landing page layout after [Reflect](https://reflect.app). The artwork is our own.
+- Dashboard cards, treemap and radar adapted from [Analytics Bento](https://21st.dev/@romanvasnev/components/analytics-bento) by vasnev.art.
+- The virtax setup steps for one host follow [virtax-restore-drill](https://github.com/maziazi-labs/virtax-restore-drill) (Apache-2.0).
+- Written with Claude.
+
+Apache-2.0.

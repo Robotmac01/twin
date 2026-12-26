@@ -49,4 +49,4 @@ for (const app of APPS) {
     })),
   });
 }
-await writeFile("site/results.json", JSON.stringify({ kinds, apps }));
+await writeFile("results/site.json", JSON.stringify({ kinds, apps }));
