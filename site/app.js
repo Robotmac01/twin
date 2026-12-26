@@ -27,7 +27,7 @@ function map(){
     r.forEach(function(a){
       var q=f(a)*scale/d,t=a.tile.style;
       t.left=(wide?x:x+p)+"px";t.top=(wide?y+p:y)+"px";t.width=(wide?d:q)-G+"px";t.height=(wide?q:d)-G+"px";p+=q;
-      a.tile.classList.toggle("s",(wide?d:q)<84||(wide?q:d)<76);a.tile.lastChild.textContent=f(a).toLocaleString("en");
+      a.tile.classList.toggle("v",(wide?d:q)<62);a.tile.classList.toggle("s",(wide?d:q)<84||(wide?q:d)<76);a.tile.lastChild.textContent=f(a).toLocaleString("en");
     });
     if(wide){x+=d;w-=d}else{y+=d;h-=d}
   }

@@ -1,6 +1,7 @@
 (function(){
 var cv=document.getElementById("sky"),still=matchMedia("(prefers-reduced-motion:reduce)").matches,gl=cv.getContext("webgl",{alpha:true,premultipliedAlpha:true});
 if(!gl)return;
+cv.parentNode.classList.add("gl");
 var F="precision highp float;uniform vec2 s;uniform float t;"
 +"float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}"
 +"float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}"
