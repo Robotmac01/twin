@@ -12,31 +12,45 @@
 <link rel="stylesheet" href="/s.css">
 </head>
 <body>
-<header><div class="wrap"><a class="logo" href="/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="17" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="13" cy="17" r="7" fill="#ff6fd0"/></svg>Twin</a><nav class="pill hide" aria-label="Main"><a href="#how">How it works</a><a href="#limits">Limits</a></nav><a class="b" href="/results">Open dashboard</a></div></header>
+<header><div class="wrap"><a class="logo" href="/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="17" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="13" cy="17" r="7" fill="#ff6fd0"/></svg>Twin</a><nav class="pill hide" aria-label="Main"><a href="#how">How it works</a><a href="#yours">Test your app</a><a href="#limits">Limits</a></nav><a class="b" href="/results">Open dashboard</a></div></header>
 <main>
 <div class="hero">
 <div class="sky"><canvas id="sky"></canvas><i style="width:560px;height:560px"></i><i style="width:760px;height:760px"></i></div>
 <div class="wrap"><a class="badge" href="https://virtax.dev">Made for virtax</a>
 <h1>Find out if an app<br>leaks your keys</h1>
 <p>Twin runs it in three copies of one machine. Two get the same fake key, one gets another. If only that one acts differently, your key got out.</p>
-<div class="acts"><a class="b" href="/results">See a leak</a><a class="b two" href="#how">How it works</a></div></div>
+<div class="acts"><a class="b" href="/results">See a leak</a><a class="b two" href="#yours">Test your app</a></div></div>
 </div>
 <section class="wrap" id="how"><h2>Sealed, copied, watched</h2>
 <div class="four">
 <div><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#bda2ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V9.5a7 7 0 0 1 14 0V13M6 13h18v13H6zM15 18v3"/></svg><h3>Seal it</h3><p>The app runs in a virtax machine with no network card.</p></div>
-<div><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#bda2ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13v13H4zM9 21h12V9"/><path stroke="#ff6fd0" d="M13 26h13V13"/></svg><h3>Copy it</h3><p>virtax copies the running machine, memory included.</p></div>
+<div><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#bda2ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13v13H4zM9 21h12V9"/><path stroke="#ff6fd0" d="M13 26h13V13"/></svg><h3>Copy it</h3><p>virtax copies the running machine, memory included, in about 40 ms.</p></div>
 <div><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#bda2ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15h5l3-8 5 17 3-9h2"/><path stroke="#ff6fd0" d="M21 15h6"/></svg><h3>Watch it</h3><p>A recorder logs every message, its size and its timing.</p></div>
 <div><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#bda2ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 15a10 10 0 1 1-3-7.1M25 4v5h-5"/><path stroke="#ff6fd0" d="M11 15l3 3 5-6"/></svg><h3>Check again</h3><p>A leak has to show in six rounds, with new keys each time.</p></div>
-</div><p class="note" style="text-align:center">Tested on our own setup so far, not on virtax yet.</p></section>
+</div></section>
+<section class="wrap yours" id="yours"><div><h2>Test your app</h2>
+<p>Add this to a GitHub workflow. It needs no server and no real key.</p>
+<p>Name the hosts your key is meant for. Sending it anywhere else is a leak.</p>
+<a class="b two" href="https://github.com/Robotmac01/twin#test-your-app">Read the setup</a></div>
+<pre tabindex="0"><code>runs-on: ubuntu-26.04
+steps:
+  - uses: actions/checkout@v4
+  - run: npm ci
+  - uses: Robotmac01/twin@main
+    with:
+      run: <b>node index.js</b>
+      key: <b>STRIPE_KEY</b>
+      allow: <b>api.stripe.com</b></code></pre></section>
 <section class="wrap" id="limits"><h2>What Twin cannot see</h2>
 <table class="cant">
 <tr><th scope="row">Encryption with a fresh random key</th><td>Says it cannot tell</td></tr>
 <tr><th scope="row">Apps that refuse the recorder</th><td>Says it cannot tell</td></tr>
 <tr><th scope="row">Apps that wait for days or notice the test</th><td>Misses them</td></tr>
+<tr><th scope="row">A key misused at a host you allow</th><td>Misses it</td></tr>
 <tr><th scope="row">Unusual ports and UDP</th><td>Not recorded yet</td></tr>
 </table></section>
 </main>
-<footer><div class="wrap"><a class="logo" href="/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="17" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="13" cy="17" r="7" fill="#ff6fd0"/></svg>Twin</a><nav aria-label="Footer"><a href="/results">Dashboard</a><a href="#how">How it works</a><a href="#limits">Limits</a><a href="https://virtax.dev">virtax</a><a href="https://x.com/metaversemavin">X</a></nav><p>Made by INDUSTRIALIST, 2026. Not affiliated with virtax or boxd.</p></div></footer>
+<footer><div class="wrap"><a class="logo" href="/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="17" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="13" cy="17" r="7" fill="#ff6fd0"/></svg>Twin</a><nav aria-label="Footer"><a href="/results">Dashboard</a><a href="#how">How it works</a><a href="#yours">Test your app</a><a href="#limits">Limits</a><a href="https://github.com/Robotmac01/twin">GitHub</a><a href="https://virtax.dev">virtax</a><a href="https://x.com/metaversemavin">X</a></nav><p>Made by INDUSTRIALIST, 2026. Not affiliated with virtax or boxd.</p></div></footer>
 <script src="/sky.js"></script>
 </body>
 </html>
