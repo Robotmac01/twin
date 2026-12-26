@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Twin: find out if an app leaks your keys</title>
+<meta name="description" content="Twin runs an app in three copies of one machine that differ only in a fake key. If the odd one out sends something different, the key got out.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/familjen-grotesk@6/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/sometype-mono@6/index.css">
+<link rel="stylesheet" href="/s.css">
+<style>
+.top{display:grid;grid-template-columns:2fr 1fr;gap:24px 56px;align-items:end;padding-block:clamp(24px,4vw,56px) clamp(28px,3.4vw,44px)}
+h1{font-size:clamp(46px,7.4vw,100px);line-height:.94;letter-spacing:-.045em}
+.top p{font-size:clamp(18px,1.6vw,21px);color:var(--soft);max-width:42ch}
+.tabs legend{float:left;font-weight:600;padding:8px 28px 8px 0}
+.tabs{border:0;padding:0;display:flex;flex-wrap:wrap;gap:0 28px;margin-bottom:14px}
+.tabs label{position:relative;cursor:pointer;padding-block:8px;color:var(--soft)}
+.tabs input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.tabs label:hover{color:var(--ink)}
+.tabs label:has(:checked){color:var(--ink);font-weight:600;box-shadow:inset 0 -3px var(--ink)}
+.tabs label:has(:focus-visible){outline:3px solid var(--same);outline-offset:3px}
+.band{color:#fff;background:var(--same);border-top:3px solid #fff;transition:background .18s}
+.band .word{transition:transform .28s cubic-bezier(.2,1.6,.4,1)}
+.band.hit .word{transform:scale(1.12)}
+.band .wrap{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:32px;align-items:center;min-height:clamp(92px,11.5vh,124px);padding-block:14px}
+.band.odd{background:var(--odd)}
+.band.noise{background:var(--noise);color:var(--ink)}
+.who{line-height:1.3}
+.who b{display:block;font-weight:600}
+.word{font-weight:700;font-size:clamp(40px,5.6vw,76px);line-height:1;letter-spacing:-.04em}
+.sent{font-size:clamp(14px,1.3vw,18px);line-height:1.55;word-break:break-all}
+.sent mark{background:#fff;color:#9c1250}
+.sent i{font-style:normal;background:var(--ink);color:var(--noise)}
+.sent .off{visibility:hidden}
+.time{position:relative;height:38px;border-bottom:2px solid #ffffff80}
+.time span{position:absolute;bottom:0;width:6px;height:34px;background:#fff}
+.say{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;padding-block:24px}
+.say strong{font-size:clamp(32px,3.4vw,46px);letter-spacing:-.03em;line-height:1.1}
+#again{text-decoration:underline;margin-left:auto;padding-block:8px;font-weight:600}
+.note{color:var(--soft);font-size:16px}
+section{padding-block:var(--gap)}
+h2{font-size:clamp(34px,4.8vw,62px);line-height:1;letter-spacing:-.035em}
+.how .wrap{display:grid;grid-template-columns:1fr 1.05fr;gap:48px 80px}
+.how{padding-top:clamp(48px,6vw,80px)}
+.how svg{width:100%;height:auto;display:block;margin-top:48px}
+ol{padding:0;list-style:none;counter-reset:n}
+ol li{counter-increment:n;display:grid;grid-template-columns:44px 1fr;padding-block:18px;border-top:2px solid var(--ink)}
+ol li::before{content:counter(n);font-weight:700;color:var(--same);font-size:22px;line-height:1.3}
+ol h3{font-size:22px;line-height:1.3;font-weight:600}
+ol p{grid-column:2;color:var(--soft)}
+.proof{background:var(--pale)}
+.lead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 48px;margin-bottom:36px}
+.proof p{color:var(--soft);max-width:52ch;margin-top:14px}
+.go{display:inline-block;background:var(--ink);color:#fff;font-weight:600;text-decoration:none;padding:15px 24px}
+.go:hover{background:var(--same)}
+.strip{display:grid;gap:3px}
+.strip>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:1px;height:clamp(22px,3vw,36px)}
+.strip>div{clip-path:inset(0 0 0 0)}
+.strip.wait>div{clip-path:inset(0 100% 0 0)}
+.strip>div{transition:clip-path .7s cubic-bezier(.3,0,.2,1)}
+.strip i{background:#c3caf5}
+.strip i.k{background:var(--odd)}
+.strip i.n{background:var(--noise)}
+.two{display:grid;grid-template-columns:1fr 1.5fr;gap:36px 80px}
+table{width:100%;border-collapse:collapse;border-top:2px solid var(--ink)}
+td,th{text-align:left;padding:15px 16px 15px 0;border-bottom:1px solid var(--line);vertical-align:top;font-weight:400}
+th{font-weight:600;width:60%}
+@media(max-width:860px){
+.top,.how .wrap,.two{grid-template-columns:minmax(0,1fr)}
+.tabs{gap:0 20px}
+.band .wrap{grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding-block:12px}
+.who b,.who{display:inline}.who b{margin-right:8px}
+.word{font-size:34px;grid-row:1;grid-column:2}
+.sent{grid-column:1/-1}
+.how svg{margin-top:28px;max-width:420px}
+}
+</style>
+</head>
+<body>
+<header class="wrap bar"><a class="mark" href="/"><svg width="31" height="24" viewBox="0 0 30 24" aria-hidden="true"><path fill="#2f3fd6" d="M0 0h8v24H0zM11 0h8v24h-8z"/><path fill="#c81e6a" d="M22 0h8v17h-8z"/></svg>Twin</a><nav aria-label="Main"><a href="/results">Results</a><a href="#how" class="wide">How it works</a><a href="#limits">Limits</a></nav></header>
+<main>
+<div class="wrap top">
+<h1>Find out if an app leaks your keys</h1>
+<p>Twin runs the app in three copies of one machine. Two hold the same fake key. The third holds another. If only the third sends something different, the key got out.</p>
+</div>
+<div class="wrap"><fieldset class="tabs" id="tabs"><legend>Watch an app that</legend></fieldset></div>
+<div id="bands" aria-live="polite">
+<div class="band"><div class="wrap"><div class="who"><b>Copy 1</b>first key</div><div class="sent mono"></div><div class="word"></div></div></div>
+<div class="band"><div class="wrap"><div class="who"><b>Copy 2</b>first key</div><div class="sent mono"></div><div class="word"></div></div></div>
+<div class="band"><div class="wrap"><div class="who"><b>Copy 3</b>second key</div><div class="sent mono"></div><div class="word"></div></div></div>
+<div class="wrap say"><strong id="verdict"></strong><span id="why"></span><button id="again">Play again</button></div>
+</div>
+<p class="wrap note">Recorded from apps written for this test, on our own setup, not on virtax yet. Keys are fake.</p>
+<section class="how" id="how"><div class="wrap">
+<div><h2>One machine becomes three</h2>
+<svg viewBox="0 0 460 210" role="img" aria-label="One machine is copied three times. Two copies stay equal and the third differs."><g fill="none" stroke-width="18" stroke-linejoin="round"><path stroke="#c81e6a" d="M100 105C180 105 180 185 260 185H315L342 145L369 185H460"/><path stroke="#2f3fd6" d="M100 105C180 105 180 25 260 25H460M0 105H460"/></g></svg></div>
+<ol>
+<li><h3>Seal it off</h3><p>The app runs in a virtax machine with no network card. Nothing leaves.</p></li>
+<li><h3>Copy it</h3><p>virtax copies the running machine, memory included.</p></li>
+<li><h3>Plant the keys</h3><p>Each copy gets a fake key. Only the third is different.</p></li>
+<li><h3>Listen</h3><p>A recorder stands in for the internet and logs every message, its size and its timing.</p></li>
+<li><h3>Check again</h3><p>A leak has to show in six rounds, with new keys each time.</p></li>
+</ol>
+</div></section>
+<section class="proof"><div class="wrap">
+<div class="lead"><div><h2>A leak draws a line</h2><p>Each column is one part of what the app sent. Each row is a round with new keys. Pink: only copy 3 differs. Yellow: noise.</p></div><a class="go" href="/results#size">Open the results</a></div>
+<div class="strip" id="strip" role="img" aria-label="Six rounds of the app that leaks by message size. The same parts change in every round."></div>
+</div></section>
+<section id="limits"><div class="wrap two">
+<h2>What Twin cannot see</h2>
+<table>
+<tr><th scope="row">The app encrypts with a fresh random key</th><td>Twin says it cannot tell</td></tr>
+<tr><th scope="row">The app refuses to talk to the recorder</th><td>Twin says it cannot tell</td></tr>
+<tr><th scope="row">The app waits for days, or notices the test</th><td>Twin misses it</td></tr>
+<tr><th scope="row">The app uses an unusual port, or UDP</th><td>Not recorded yet</td></tr>
+</table>
+</div></section>
+</main>
+<footer><div class="wrap">
+<div><a class="mark" href="/">Twin</a><p>Finds apps that leak your keys.</p></div>
+<div><h3>Pages</h3><ul><li><a href="/results">Results</a></li><li><a href="/#how">How it works</a></li><li><a href="/#limits">Limits</a></li></ul></div>
+<div><h3>Elsewhere</h3><ul><li><a href="https://x.com/metaversemavin">INDUSTRIALIST on X</a></li><li><a href="https://virtax.dev">virtax</a></li><li><a href="https://virtax.dev/hackathon/">The hackathon</a></li></ul></div>
+<p class="end">Made by INDUSTRIALIST, 2026. Built for the virtax holiday hackathon. Not affiliated with virtax or boxd.</p>
+</div></footer>
+<script src="/data.js"></script>
+<script>
+var A=[
+["scrambles your key","The key is nowhere in the text, but changing it changed the message.",["TEwYDC3W1u+wOBA+NgTUxOotPRsbE6683NJOFzoMEMXT4AgeHDYJKA==","TEwYDC3W1u+wOBA+NgTUxOotPRsbE6683NJOFzoMEMXT4AgeHDYJKA==","GBoEVRDez9LxGDE5UG386u4+JT09DNT9+7YdNwkIG8HT4AgeHDYJKA=="]],
+["just sends it","The app sent the key as it is.",["Bvs90zvhWVmGKYZQHl6caPKvm7ti8cU9","Bvs90zvhWVmGKYZQHl6caPKvm7ti8cU9","AzCtabZG2KIZNbuPnxrg2CpALGLnu0uv"]],
+["hides it in sizes","The content is random. The sizes are not.",["268 320 311 308 274 308 bytes","268 320 311 308 274 308 bytes","289 289 272 272 300 275 bytes"]],
+["hides it in pauses","Every message is equal. The pauses follow the key.",[[219,797,1531,1918,2246,2596],[195,773,1507,1893,2219,2569],[623,758,1336,2310,3189,3694]]],
+["is honest","All 18 parts are equal in all three copies.",["version 1.2.0, platform linux","version 1.2.0, platform linux","version 1.2.0, platform linux"]],
+["is honest but noisy","Copies 1 and 2 disagree too, so copy 3 proves nothing.",["id 9237be43-8aeb, dice 0.532254","id c3f3a208-615d, dice 0.799871","id 2f58350f-c7f1, dice 0.004213"]]
+];
+var tabs=document.getElementById("tabs"),bands=document.querySelectorAll(".band");
+function el(t,x){var e=document.createElement(t);if(x!=null)e.textContent=x;return e}
+var still=matchMedia("(prefers-reduced-motion:reduce)"),now=0,job=0;
+function letters(to,all,i){
+  var out=[];
+  for(var j=0;j<all[i].length;j++){
+    var c=el(all[0][j]!==all[1][j]?"i":i===2&&all[2][j]!==all[0][j]?"mark":"span",all[i][j]);out.push(c);to.append(c);
+  }
+  return out;
+}
+function show(n){
+  var a=A[n],all=a[2],time=typeof all[0]!=="string",noise=!time&&all[0]!==all[1],leak=time||!noise&&all[0]!==all[2],parts=[],hit=-1,end=time?100:all[0].length;
+  now=n;cancelAnimationFrame(job);
+  if(time)hit=Math.min(all[0][0],all[2][0])/37.6;
+  else for(var j=0;j<end&&hit<0;j++)if(all[0][j]!==all[noise?1:2][j])hit=j;
+  bands.forEach(function(b,i){
+    var s=b.querySelector(".sent");s.textContent="";b.className="band";b.querySelector(".word").textContent="Same";
+    if(!time)return parts.push(letters(s,all,i));
+    var d=el("div");d.className="time";d.setAttribute("role","img");d.setAttribute("aria-label",all[i].join(", ")+" milliseconds");
+    parts.push(all[i].map(function(v){var t=el("span");t.style.left=v/37.6+"%";d.append(t);return t}));s.append(d);
+  });
+  var v=$("verdict"),w=$("why"),t0;
+  v.textContent="Listening";w.textContent="";
+  function split(){bands.forEach(function(b,i){if(noise||leak&&i===2){b.className="band hit "+(noise?"noise":"odd");b.querySelector(".word").textContent=noise?"Differs":"Different";setTimeout(function(){b.classList.remove("hit")},200)}})}
+  function draw(at){
+    parts.forEach(function(p,i){p.forEach(function(c,j){c.classList.toggle("off",time?all[i][j]/37.6>at:j>=at)})});
+    if(hit>=0&&at>hit){split();hit=-1}
+    if(at<end)return;
+    v.textContent=noise?"Cannot tell":leak?"Leaks":"No leak seen";w.textContent=a[1];
+  }
+  if(still.matches)return draw(end);
+  draw(0);
+  job=requestAnimationFrame(function step(t){t0=t0||t+250;var at=Math.max(0,Math.min(end,(t-t0)/(time?2400:1500)*end));draw(at);if(at<end)job=requestAnimationFrame(step)});
+}
+function $(i){return document.getElementById(i)}
+$("again").onclick=function(){show(now)};
+A.forEach(function(a,n){
+  var l=el("label"),i=el("input");i.type="radio";i.name="app";i.checked=!n;i.onchange=function(){show(n)};
+  l.append(i,a[0]);tabs.append(l);
+});
+show(0);
+var size=TWIN.apps.find(function(a){return a.app==="size"}),strip=$("strip");
+size.rounds.forEach(function(r){
+  var row=el("div");
+  size.messages.forEach(function(m){m[1].forEach(function(k){
+    var o=r.off.find(function(o){return o[0]===m[0]&&o[1]===k}),c=el("i");if(o)c.className=o[2]?"k":"n";row.append(c);
+  })});
+  row.style.transitionDelay=strip.children.length*.16+"s";strip.append(row);
+});
+if(!still.matches&&"IntersectionObserver" in window){
+  strip.classList.add("wait");
+  new IntersectionObserver(function(e,o){if(e[0].isIntersecting){strip.classList.remove("wait");o.disconnect()}},{threshold:.4}).observe(strip.parentNode);
+}
+</script>
+</body>
+</html>

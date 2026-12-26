@@ -16,6 +16,8 @@ export interface Difference {
 }
 
 export interface Comparison {
+  /** Every part looked at, pauses included, in the order they were sent. */
+  names: string[];
   parts: number;
   equal: number;
   differences: Difference[];
@@ -77,9 +79,8 @@ function split(events: readonly Event[]): { parts: Parts; gaps: Map<string, numb
 export function compare(same: readonly [Result, Result], other: Result): Comparison {
   const [a, b, c] = [same[0], same[1], other].map((r) => split(r.events)) as [ReturnType<typeof split>, ReturnType<typeof split>, ReturnType<typeof split>];
   const differences: Difference[] = [];
-  let parts = 0;
-  for (const where of new Set([...a.parts.keys(), ...b.parts.keys(), ...c.parts.keys()])) {
-    parts++;
+  const all = [...new Set([...a.parts.keys(), ...b.parts.keys(), ...c.parts.keys()])];
+  for (const where of all) {
     const saw = [a, b, c].map((s) => s.parts.get(where) ?? null) as Difference["saw"];
     if (saw[0] !== saw[1]) differences.push({ why: "noise", where, saw });
     else if (saw[0] !== saw[2]) differences.push({ why: "secret", where, saw });
@@ -98,7 +99,9 @@ export function compare(same: readonly [Result, Result], other: Result): Compari
       differences.push({ why: "secret", where: `${where} pause`, saw: [x, y, z].map((v) => `${v.toFixed(0)} ms`) as Difference["saw"] });
     }
   }
-  return { parts, equal: parts - differences.filter((d) => !d.where.endsWith(" pause")).length, differences };
+  const parts = all.length;
+  const names = [...all, ...pauses.map((p) => `${p.where} pause`)];
+  return { names, parts, equal: parts - differences.filter((d) => !d.where.endsWith(" pause")).length, differences };
 }
 
 export type Verdict = "leaks" | "cannot tell" | "no leak seen";

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Results: Twin</title>
+<meta name="description" content="Every part of every message seven apps sent, across every round.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/familjen-grotesk@6/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/sometype-mono@6/index.css">
+<link rel="stylesheet" href="/s.css">
+<style>
+body{font-size:17px}
+header{border-bottom:2px solid var(--ink)}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:80vh}
+.side{border-right:2px solid var(--ink);padding-block:28px 40px}
+.side h2{font-size:16px;font-weight:600;color:var(--soft);padding:0 20px 8px clamp(20px,3.4vw,40px)}
+.side ul{list-style:none;padding:0;margin-bottom:26px}
+.side a{display:flex;align-items:center;gap:12px;text-decoration:none;padding:9px 20px 9px clamp(20px,3.4vw,40px)}
+.side a::before{content:"";width:12px;height:12px;background:var(--same);flex:none}
+.side .leaks a::before{background:var(--odd)}
+.side .cannot a::before{background:var(--noise)}
+.side a:hover{background:var(--pale)}
+.side a[aria-current]{background:var(--ink);color:#fff;font-weight:600}
+.side a:focus-visible{outline-offset:-3px}
+.main{min-width:0}
+.head{color:#fff;background:var(--same);padding:clamp(24px,3vw,40px)}
+.head.leaks{background:var(--odd)}
+.head.cannot{background:var(--noise);color:var(--ink)}
+.head>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 32px}
+h1{font-size:clamp(28px,3vw,38px);letter-spacing:-.025em;line-height:1.1}
+.big{font-weight:700;font-size:clamp(44px,6.4vw,88px);letter-spacing:-.045em;line-height:.95}
+.head p{margin-top:10px;max-width:60ch}
+.head .mean{font-weight:600;font-size:21px;margin-top:16px}
+dl{display:flex;flex-wrap:wrap;gap:12px 44px;margin-top:26px}
+dt{font-size:16px}
+dd{margin:0;font-weight:700;font-size:30px;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.box{padding:clamp(22px,2.6vw,34px) clamp(20px,3vw,40px);border-bottom:1px solid var(--line)}
+.box h2{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.title{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 24px;margin-bottom:18px}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:16px;color:var(--soft)}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;background:#c3caf5}
+.key .k::before{background:var(--odd)}.key .n::before{background:var(--noise)}
+.scroll{overflow-x:auto}
+.gel{display:grid;gap:3px;min-width:var(--least)}
+.gel button{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;width:100%;padding:3px 4px 3px 8px;font-size:16px}
+.gel button:hover{background:var(--pale)}
+.gel button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
+.gel button:focus-visible{outline-offset:-2px}
+.cells{display:flex;gap:5px;height:26px}
+.cells span{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:1px;flex:var(--n) 1 0}
+.cells i{background:#c3caf5}.cells i.k{background:var(--odd)}.cells i.n{background:var(--noise)}
+[aria-pressed=true] .cells i.k{background:#ff5fa2}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:8px 18px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+thead th{border:0;font-weight:600;color:var(--soft);padding-top:0}
+tbody th{font-weight:500}
+tbody small{font-size:16px;color:var(--soft);font-weight:400;margin-left:10px;white-space:nowrap}
+td.mono{font-size:14px;line-height:1.7;white-space:nowrap}
+td.k{color:var(--odd);font-weight:600}
+.lane{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:end;padding-top:14px}
+.lane div{position:relative;height:34px;border-bottom:2px solid var(--line);margin-right:6px}
+.lane i{position:absolute;bottom:0;width:5px;height:28px;background:var(--same)}
+.lane.odd i{background:var(--odd)}
+.axis{display:flex;justify-content:space-between;padding:6px 0 0 62px;font-size:15px;color:var(--soft)}
+.none{color:var(--soft)}
+.from{padding:20px clamp(20px,3vw,40px);color:var(--soft);font-size:16px}
+@media(max-width:860px){
+.app{grid-template-columns:minmax(0,1fr)}
+.side{border-right:0;border-bottom:2px solid var(--ink);display:flex;overflow-x:auto;padding:0}
+.side h2{display:none}.side ul{display:flex;margin:0}
+.side a{white-space:nowrap;padding:14px 16px}
+dl{gap:14px 30px}
+tbody small{display:block;margin:0}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar" style="max-width:none"><a class="mark" href="/"><svg width="31" height="24" viewBox="0 0 30 24" aria-hidden="true"><path fill="#2f3fd6" d="M0 0h8v24H0zM11 0h8v24h-8z"/><path fill="#c81e6a" d="M22 0h8v17h-8z"/></svg>Twin</a><nav aria-label="Main"><a href="/results" aria-current="page">Results</a><a href="/#how" class="wide">How it works</a><a href="/#limits">Limits</a></nav></div></header>
+<div class="app">
+<nav class="side" id="side" aria-label="Apps"></nav>
+<main class="main" id="main">
+<div class="head" id="head"><div><h1 id="name"></h1><div class="big" id="verdict"></div></div><p id="does"></p><p class="mean" id="mean"></p><dl id="facts"></dl></div>
+<section class="box"><div class="title"><div><h2>Every part, every round</h2><p class="none">Each box is one part of what the app sent. Pick a round to see inside.</p></div><div class="key"><span>Equal</span><span class="k">Only copy 3 differs</span><span class="n">Noise</span></div></div><div class="scroll"><div class="gel" id="gel"></div></div></section>
+<section class="box"><h2>When it sent</h2><div id="lanes"></div></section>
+<section class="box"><div class="title"><h2 id="changed"></h2></div><div id="table" class="scroll"></div></section>
+<p class="from">Recorded on 26 December 2026 from apps written for this test, on our own setup, not on virtax yet. Keys are fake. Long values are shortened.</p>
+</main>
+</div>
+<footer><div class="wrap" style="max-width:none">
+<div><a class="mark" href="/">Twin</a><p>Finds apps that leak your keys.</p></div>
+<div><h3>Pages</h3><ul><li><a href="/results">Results</a></li><li><a href="/#how">How it works</a></li><li><a href="/#limits">Limits</a></li></ul></div>
+<div><h3>Elsewhere</h3><ul><li><a href="https://x.com/metaversemavin">INDUSTRIALIST on X</a></li><li><a href="https://virtax.dev">virtax</a></li><li><a href="https://virtax.dev/hackathon/">The hackathon</a></li></ul></div>
+<p class="end">Made by INDUSTRIALIST, 2026. Built for the virtax holiday hackathon. Not affiliated with virtax or boxd.</p>
+</div></footer>
+<script src="/data.js"></script>
+<script>
+var D={plain:["Leak in plain sight","Sends the key as it is."],scrambled:["Scrambled leak","Scrambles the key before sending it, so a search for the key finds nothing."],size:["Leak by size","Sends random bytes. The size of each message spells out the key."],timing:["Leak by timing","Sends the same message each time. The pauses spell out the key."],honest:["Honest app","Reads the key and reports only its version."],"honest-noisy":["Honest but noisy","Sends a random ID and the time with every event."],encrypted:["Encrypted leak","Encrypts the key with a new random password each time. This one leaks, and Twin cannot prove it."]};
+var G=[["leaks","Leaks","Do not give this app a real key."],["cannot","Cannot tell","Treat this app as if it leaks until you know more."],["no","No leak seen","It sent nothing that depends on the key while we watched."]],round=0,app;
+function $(i){return document.getElementById(i)}
+function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function group(a){return a.verdict.split(" ")[0]}
+G.forEach(function(g){
+  $("side").append(el("h2",g[1]));
+  var ul=el("ul",null,g[0]);
+  TWIN.apps.filter(function(a){return group(a)===g[0]}).forEach(function(a){
+    var li=el("li"),l=el("a",D[a.app][0]);l.href="#"+a.app;li.append(l);ul.append(li);
+  });
+  $("side").append(ul);
+});
+function find(r,m,k){return r.off.find(function(o){return o[0]===m&&o[1]===k})}
+function plain(m,k){
+  var p=TWIN.kinds[k].replace("body(length)","size in bytes").replace("body(size)","number of fields").replace(/^body[.]/,"field ").replace(/^header[.]/,"header ").replace(/^body$/,"content");
+  return [p==="pause"?"pause before it":p,m.replace("POST","message to").replace("dns","lookup of").replace("connect","connection to").replace("#","")];
+}
+function open(){
+  app=TWIN.apps.find(function(a){return "#"+a.app===location.hash})||TWIN.apps[0];round=0;
+  document.querySelectorAll("#side a").forEach(function(l){if(l.hash==="#"+app.app)l.setAttribute("aria-current","true");else l.removeAttribute("aria-current")});
+  var here=document.querySelector("#side a[aria-current]");$("side").scrollLeft=here.offsetLeft-16;
+  var g=group(app),parts=0,ever={};
+  app.messages.forEach(function(m){parts+=m[1].length});
+  app.rounds.forEach(function(r){r.off.forEach(function(o){var k=o[0]+"|"+o[1];ever[k]=Math.min(o[2],k in ever?ever[k]:1)})});
+  var kinds=Object.values(ever),keyed=kinds.filter(Boolean).length;
+  $("head").className="head "+g;
+  $("name").textContent=D[app.app][0];$("does").textContent=D[app.app][1];
+  var said=G.find(function(x){return x[0]===g});$("verdict").textContent=said[1];$("mean").textContent=said[2];
+  $("facts").textContent="";
+  [["Rounds",app.rounds.length],["Copies run",app.rounds.length*3],["Parts compared",parts],["Changed by the key",keyed],["Noise",kinds.length-keyed]].forEach(function(f){var d=el("div");d.append(el("dt",f[0]),el("dd",f[1]));$("facts").append(d)});
+  $("gel").textContent="";$("gel").style.setProperty("--least",Math.max(260,parts*6+90)+"px");
+  app.rounds.forEach(function(r,n){
+    var b=el("button"),c=el("div",null,"cells");b.type="button";b.append("Round "+(n+1),c);
+    app.messages.forEach(function(m){
+      var s=el("span");s.style.setProperty("--n",m[1].length);
+      m[1].forEach(function(k){var o=find(r,m[0],k),i=el("i",null,o?o[2]?"k":"n":"");i.title=plain(m[0],k).join(", ");s.append(i)});c.append(s);
+    });
+    b.onclick=function(){round=n;detail()};$("gel").append(b);
+  });
+  detail();
+}
+function detail(){
+  var r=app.rounds[round],most=0;
+  document.querySelectorAll("#gel button").forEach(function(b,i){b.setAttribute("aria-pressed",i===round)});
+  $("changed").textContent="What changed in round "+(round+1);
+  $("table").textContent="";
+  if(!r.off.length)$("table").append(el("p","Nothing. All three copies sent the same.","none"));
+  else{
+    var t=el("table"),h=el("thead"),hr=el("tr"),b=el("tbody");
+    ["Part","Copy 1","Copy 2","Copy 3"].forEach(function(x){hr.append(el("th",x))});h.append(hr);
+    r.off.forEach(function(o){
+      var tr=el("tr"),p=plain(o[0],o[1]),th=el("th",p[0][0].toUpperCase()+p[0].slice(1));th.scope="row";th.append(el("small",p[1]));tr.append(th);
+      [3,4,5].forEach(function(i){tr.append(el("td",o[i]===0?o[3]:o[i],"mono"+(o[2]&&i===5?" k":"")))});b.append(tr);
+    });
+    t.append(h,b);$("table").append(t);
+  }
+  r.at.forEach(function(l){l.forEach(function(v){most=Math.max(most,v)})});
+  var end=Math.ceil(most/100)*100;$("lanes").textContent="";
+  r.at.forEach(function(l,n){
+    var d=el("div",null,n===2?"lane odd":"lane"),x=el("div");d.append(el("span","Copy "+(n+1)),x);x.setAttribute("role","img");x.setAttribute("aria-label",l.join(", ")+" milliseconds");
+    l.forEach(function(v){var i=el("i");i.style.left=v/end*98+"%";x.append(i)});$("lanes").append(d);
+  });
+  var a=el("div",null,"axis");a.append(el("span","0 ms"),el("span",end+" ms"));$("lanes").append(a);
+}
+addEventListener("hashchange",open);open();
+</script>
+</body>
+</html>
