@@ -14,7 +14,6 @@ import { virtaxBench, type Start } from "./virtax-bench.ts";
 import type { Verdict } from "./compare.ts";
 
 const IMAGE = "docker.io/library/node:22-slim";
-const ROUNDS = 2;
 const EXPECTED: readonly (readonly [string, Verdict])[] = [
   ["honest", "no leak seen"],
   ["honest-noisy", "cannot tell"],
@@ -24,7 +23,7 @@ const EXPECTED: readonly (readonly [string, Verdict])[] = [
   ["size", "leaks"],
   ["timing", "leaks"],
 ];
-/** The honest app runs this many more times, to see how often Twin is wrong about it. */
+/** The honest apps run this many more times, to see how often Twin is wrong about them. */
 const HONEST_AGAIN = Number(process.env["HONEST_AGAIN"] ?? 5);
 
 const start = (process.argv[2] ?? "forked") as Start;
@@ -34,9 +33,9 @@ const client = await connect();
 const rows: { app: string; expected: Verdict; got: Verdict | "failed"; equal: string; proof: string[]; error?: string; report?: Report }[] = [];
 const bench = await virtaxBench(client, IMAGE, start, console.log);
 try {
-  for (const [app, expected] of [...EXPECTED, ...Array.from({ length: HONEST_AGAIN }, () => EXPECTED[0]!)]) {
+  for (const [app, expected] of [...EXPECTED, ...Array.from({ length: HONEST_AGAIN }, () => EXPECTED.slice(0, 2)).flat()]) {
     try {
-      const report = await examine(bench, { command: ["/usr/local/bin/node", `/opt/twin/probes/${app}.mjs`], cwd: "/opt/twin/probes", seconds: 60 }, ROUNDS);
+      const report = await examine(bench, { command: ["/usr/local/bin/node", `/opt/twin/probes/${app}.mjs`], cwd: "/opt/twin/probes", seconds: 60 });
       const equal = report.rounds.map((r) => `${r.comparison.equal}/${r.comparison.parts}`).join(", ");
       rows.push({ app, expected, got: report.verdict.verdict, equal, proof: report.verdict.proof, report });
     } catch (e) {
@@ -59,7 +58,7 @@ const wrong = rows.filter((r) => r.got !== r.expected);
 const summary = [
   `## Noise test: ${bench.name}`,
   "",
-  `${rows.length - wrong.length} of ${rows.length} verdicts are right. ${ROUNDS} rounds of 3 copies each.`,
+  `${rows.length - wrong.length} of ${rows.length} verdicts are right. Each round is 3 copies: 2 rounds, and 4 more when a leak is suspected.`,
   "",
   "| App | Expected | Got | Parts equal in all copies | First proof |",
   "|---|---|---|---|---|",

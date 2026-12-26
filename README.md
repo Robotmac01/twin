@@ -10,7 +10,7 @@ Built for the virtax holiday hackathon, December 2026. **Status: first test. The
 2. Three copies start from that point. Two get the same fake API key, the third gets another.
 3. Each runs the app. A recorder inside answers as if it were the internet and writes down every message.
 4. A part of a message that is equal in the first two copies and different in the third was changed by the secret.
-5. All of it is done again with new secrets. Only what shows both times is called a leak.
+5. All of it is done again with new secrets. A suspected leak has to show in six rounds before it is called one.
 
 Twin answers `leaks`, `no leak seen` or `cannot tell`. It never says that an app is safe.
 
