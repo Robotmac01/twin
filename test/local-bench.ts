@@ -23,10 +23,12 @@ export const localBench = (app?: string): Bench => ({
         await mkdir(join(dir, "twin"));
         await cp(join(root, "build"), join(dir, "twin"), { recursive: true });
         await cp(join(root, "probes"), join(dir, "twin/probes"), { recursive: true });
-        if (app) await cp(app, join(dir, "twin/app"), { recursive: true });
+        for (const d of ["twin/app", "over"]) await mkdir(join(dir, d));
         await writeFile(join(dir, "resolv"), "");
         await writeFile(join(dir, "twin/job.json"), JSON.stringify(job));
-        const script = `mount --bind ${dir}/twin /opt/twin && mount -t tmpfs none /run && names=$(readlink -m /etc/resolv.conf) && mkdir -p "$(dirname "$names")" && { [ -e "$names" ] || touch "$names"; } && mount --bind ${dir}/resolv "$names" && mount -t tmpfs none /home/node && chown 1000:1000 /home/node && /opt/twin/twin-guest serve && /opt/twin/twin-guest run /opt/twin/job.json`;
+        // The app's own folder stays as it is: what a run writes goes on top.
+        const top = app ? `mount -t tmpfs none ${dir}/over && mkdir ${dir}/over/up ${dir}/over/work && mount -t overlay none -o lowerdir=${app},upperdir=${dir}/over/up,workdir=${dir}/over/work ${dir}/twin/app && ` : "";
+        const script = `${top}mount --rbind ${dir}/twin /opt/twin && mount -t tmpfs none /run && names=$(readlink -m /etc/resolv.conf) && mkdir -p "$(dirname "$names")" && { [ -e "$names" ] || touch "$names"; } && mount --bind ${dir}/resolv "$names" && mount -t tmpfs none /home/node && chown 1000:1000 /home/node && /opt/twin/twin-guest serve && /opt/twin/twin-guest run /opt/twin/job.json`;
         const { stdout } = await exec("unshare", ["-n", "-m", "-p", "-f", "--mount-proc", "--kill-child", "sh", "-c", script], { maxBuffer: 64 << 20 });
         return JSON.parse(stdout) as Result;
       } finally {

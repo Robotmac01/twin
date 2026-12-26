@@ -34,7 +34,7 @@ export async function examine(bench: Bench, app: App): Promise<Report> {
   };
   while (rounds.length < FIRST || (rounds.length < FIRST + CONFIRM && verdict().verdict === "leaks")) {
     const [one, two] = [fakeKey(app.prefix), fakeKey(app.prefix)];
-    const job = (key: string): Job => ({ command: app.command, cwd: app.cwd, seconds: app.seconds, env: { [app.key]: key }, files: { [app.envFile]: `${app.key}=${key}\n` } });
+    const job = (key: string): Job => ({ command: app.command, cwd: app.cwd, seconds: app.seconds, answers: app.answers ?? {}, env: { [app.key]: key }, files: { [app.envFile]: `${app.key}=${key}\n` } });
     const results = await bench.run([job(one), job(one), job(two)]);
     const broken = results.find((r) => r.exit !== 0 || r.timedOut);
     if (broken) throw new Error(`the app did not end well in a copy (exit ${broken.exit}${broken.timedOut ? ", out of time" : ""}): ${broken.output.slice(-400)}`);

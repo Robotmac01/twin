@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compare, judge, without } from "../src/compare.ts";
+import { gzipSync } from "node:zlib";
 import type { Event, Result } from "../src/types.ts";
 
 const http = (at: number, body: string, path = "/"): Event => ({ at: at * 1000, kind: "http", host: "a.test", port: 443, method: "POST", path, headers: {}, body: Buffer.from(body).toString("base64") });
@@ -72,4 +73,10 @@ test("what goes to an allowed host is not a leak", () => {
   const c = compare([ran(http(1, "A")), ran(http(1, "A"))], ran(http(1, "B")));
   assert.equal(verdict(without(c, ["a.test"]), without(c, ["a.test"])), "no leak seen");
   assert.equal(verdict(without(c, ["test"])), "leaks");
+});
+
+test("lines of JSON and compressed bodies are read part by part", () => {
+  const sent = (key: string): Event => ({ ...http(1, ""), body: gzipSync(`{"id":"${Math.random()}"}\n{"key":"${key}"}`).toString("base64"), headers: { "content-encoding": "gzip" } });
+  const round = (a: string, b: string) => compare([ran(sent(a)), ran(sent(a))], ran(sent(b)));
+  assert.ok(judge([round("a", "b"), round("c", "d")], false).proof.includes("POST a.test:443 #1 body.1.key"));
 });

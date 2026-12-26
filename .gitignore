@@ -1,4 +1,5 @@
 /node_modules/
+/real/node_modules/
 build/
 results/
 .virtax/

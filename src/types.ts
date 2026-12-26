@@ -25,6 +25,14 @@ export interface Job {
   env?: Record<string, string>;
   files?: Record<string, string>;
   seconds: number;
+  /** What the recorder answers for a host, where it is not 200 with `{}`. */
+  answers?: Record<string, Answer> | undefined;
+}
+
+export interface Answer {
+  status: number;
+  /** Where it sends the app on to, for a status such as 302. */
+  location?: string;
 }
 
 /** Somewhere three equal copies of a prepared machine can run a job each. */

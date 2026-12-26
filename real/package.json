@@ -1,0 +1,29 @@
+{
+  "name": "twin-real",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "stripe": "23.4.0",
+    "openai": "7.82.1",
+    "@anthropic-ai/sdk": "1.25.0",
+    "@slack/web-api": "8.10.0",
+    "resend": "6.51.2",
+    "@sendgrid/mail": "8.1.6",
+    "@octokit/rest": "22.0.1",
+    "axios": "1.23.0",
+    "@sentry/node": "11.29.0",
+    "pino": "10.4.0",
+    "@logtail/pino": "0.6.1",
+    "posthog-node": "6.13.5",
+    "rollbar": "4.2.1",
+    "@bugsnag/js": "9.1.0",
+    "node-fetch-leaky": "npm:node-fetch@2.6.6",
+    "node-fetch-fixed": "npm:node-fetch@2.6.7",
+    "follow-redirects-leaky": "npm:follow-redirects@1.14.6",
+    "follow-redirects-fixed": "npm:follow-redirects@1.14.7",
+    "axios-leaky": "npm:axios@1.15.2",
+    "axios-fixed": "npm:axios@1.16.0",
+    "sentry-leaky": "npm:@sentry/node@10.26.0",
+    "sentry-fixed": "npm:@sentry/node@10.27.0"
+  }
+}

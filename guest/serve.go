@@ -61,6 +61,28 @@ type recorder struct {
 	ca     *x509.Certificate
 	caKey  *ecdsa.PrivateKey
 	leaves map[string]*tls.Certificate
+	// What to answer for a host, where it is not 200 with {}.
+	answers map[string]Answer
+}
+
+// Answer is what a host answers instead of 200 with {}.
+type Answer struct {
+	Status   int    `json:"status"`
+	Location string `json:"location,omitempty"`
+}
+
+func (r *recorder) answer(host string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	a, ok := r.answers[host]
+	if !ok {
+		a.Status = 200
+	}
+	head := fmt.Sprintf("HTTP/1.1 %d %s\r\nContent-Type: application/json\r\nContent-Length: 2\r\n", a.Status, http.StatusText(a.Status))
+	if a.Location != "" {
+		head += "Location: " + a.Location + "\r\n"
+	}
+	return head + "\r\n{}"
 }
 
 func (r *recorder) note(at time.Time, e Event) {
@@ -144,14 +166,20 @@ func serve(foreground bool) error {
 	}
 }
 
-// obey takes "reset" (forget everything, start the clock) or "read".
+// obey takes "reset ANSWERS" (forget everything, start the clock) or "read".
 func (r *recorder) obey(c net.Conn) {
 	defer c.Close()
-	word, _ := bufio.NewReader(c).ReadString('\n')
+	line, _ := bufio.NewReader(c).ReadString('\n')
+	word, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	switch strings.TrimSpace(word) {
+	switch word {
 	case "reset":
+		r.answers = nil
+		if err := json.Unmarshal([]byte(rest), &r.answers); err != nil {
+			fmt.Fprintln(c, "not answers:", err)
+			return
+		}
 		r.events, r.start = nil, time.Now()
 		fmt.Fprintln(c, "ok")
 	case "read":
@@ -326,7 +354,7 @@ func (r *recorder) takeHTTP(p peeked, base Event) {
 			e.Headers[strings.ToLower(k)] = strings.Join(v, ", ")
 		}
 		r.note(at, e)
-		if _, err := io.WriteString(p, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}"); err != nil || e.Cut || req.Close {
+		if _, err := io.WriteString(p, r.answer(e.Host)); err != nil || e.Cut || req.Close {
 			return
 		}
 	}

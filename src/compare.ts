@@ -1,3 +1,4 @@
+import { brotliDecompressSync, gunzipSync, inflateSync, zstdDecompressSync } from "node:zlib";
 import type { Event, Result } from "./types.ts";
 
 /**
@@ -37,6 +38,26 @@ function leaves(value: unknown, at: string, into: Parts): void {
   } else into.set(at, JSON.stringify(value));
 }
 
+const UNPACK: Record<string, (b: Buffer, most: { maxOutputLength: number }) => Buffer> = { gzip: gunzipSync, deflate: inflateSync, br: brotliDecompressSync, zstd: zstdDecompressSync };
+
+/** Reads a body as JSON, as lines of JSON, or as a form, compressed or not. What is none of these is compared whole. */
+function open(body: Buffer, encoding = ""): unknown {
+  try {
+    // Some senders compress without saying so.
+    const how = UNPACK[encoding.trim().toLowerCase()] ?? (body[0] === 0x1f && body[1] === 0x8b ? gunzipSync : undefined);
+    const text = (how ? how(body, { maxOutputLength: 16 << 20 }) : body).toString("utf8");
+    try {
+      return JSON.parse(text);
+    } catch {
+      if (/^\s*[[{]/.test(text)) return Object.fromEntries(text.split("\n").filter((l) => l.trim()).map((l, i) => [i, JSON.parse(l) as unknown]));
+      if (/^[\w.%[\]-]+=[^\s]*$/.test(text)) return Object.fromEntries(new URLSearchParams(text));
+      return undefined;
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 /** Names each message by what it is and how many of the same came before it, so that parallel messages still line up. */
 function split(events: readonly Event[]): { parts: Parts; gaps: Map<string, number> } {
   const parts: Parts = new Map();
@@ -63,13 +84,8 @@ function split(events: readonly Event[]): { parts: Parts; gaps: Map<string, numb
     if (e.body) {
       const body = Buffer.from(e.body, "base64");
       parts.set(`${at} body(length)`, String(body.length));
-      let json: unknown;
-      try {
-        json = JSON.parse(body.toString("utf8"));
-      } catch {
-        // Not JSON: compared whole.
-      }
-      if (json !== null && typeof json === "object") leaves(json, `${at} body`, parts);
+      const read = open(body, e.headers?.["content-encoding"]);
+      if (read !== null && typeof read === "object") leaves(read, `${at} body`, parts);
       else parts.set(`${at} body`, e.body);
     }
   }

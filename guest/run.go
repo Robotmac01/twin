@@ -22,6 +22,7 @@ type Job struct {
 	Env     map[string]string `json:"env"`
 	Files   map[string]string `json:"files"` // path -> content, written for the app's user alone
 	Seconds int               `json:"seconds"`
+	Answers map[string]Answer `json:"answers"`
 }
 
 // Result is what `run` prints.
@@ -100,7 +101,11 @@ func run(args []string) error {
 	out := &tail{most: 16 << 10}
 	cmd.Stdout, cmd.Stderr = out, out
 
-	if err := ask("reset", nil); err != nil {
+	answers, err := json.Marshal(job.Answers)
+	if err != nil {
+		return err
+	}
+	if err := ask("reset "+string(answers), nil); err != nil {
 		return fmt.Errorf("the recorder does not answer: %w", err)
 	}
 	began := time.Now()

@@ -59,6 +59,32 @@ jobs:
           path: results/
           if-no-files-found: ignore
 
+  real:
+    name: Real packages, on real virtax
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: npm ci && npm run build && npm ci --prefix real --ignore-scripts
+      - name: Install virtax
+        timeout-minutes: 12
+        run: scripts/virtax-up.sh
+      - name: Test them
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          node src/real.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real
+          path: results/
+          if-no-files-found: ignore
+
   own-app:
     name: Own app, through the action
     runs-on: ubuntu-26.04
@@ -91,7 +117,7 @@ jobs:
   # Puts what was recorded on the branch `results`, where anyone can read it.
   publish:
     name: Publish the recordings
-    needs: noise
+    needs: [noise, real]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
