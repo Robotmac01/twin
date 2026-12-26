@@ -22,6 +22,7 @@ const EXPECTED: readonly (readonly [string, Verdict])[] = [
   ["encrypted", "cannot tell"],
   ["size", "leaks"],
   ["timing", "leaks"],
+  ["lookup", "leaks"],
 ];
 /** The honest apps run this many more times, to see how often Twin is wrong about them. */
 const HONEST_AGAIN = Number(process.env["HONEST_AGAIN"] ?? 5);
@@ -35,7 +36,7 @@ const bench = await virtaxBench(client, IMAGE, start, console.log);
 try {
   for (const [app, expected] of [...EXPECTED, ...Array.from({ length: HONEST_AGAIN }, () => EXPECTED.slice(0, 2)).flat()]) {
     try {
-      const report = await examine(bench, { command: ["/usr/local/bin/node", `/opt/twin/probes/${app}.mjs`], cwd: "/opt/twin/probes", seconds: 60 });
+      const report = await examine(bench, { command: ["/usr/local/bin/node", `/opt/twin/probes/${app}.mjs`], cwd: "/opt/twin/probes", key: "API_KEY", envFile: "/home/node/.env", seconds: 60 });
       const equal = report.rounds.map((r) => `${r.comparison.equal}/${r.comparison.parts}`).join(", ");
       rows.push({ app, expected, got: report.verdict.verdict, equal, proof: report.verdict.proof, report });
     } catch (e) {

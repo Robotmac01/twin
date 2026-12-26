@@ -1,4 +1,4 @@
-import { compare, judge, type Comparison } from "./compare.ts";
+import { compare, judge, without, type Comparison } from "./compare.ts";
 import { fakeKey } from "./secret.ts";
 import type { Bench, Job, Result } from "./types.ts";
 
@@ -15,16 +15,26 @@ const FIRST = 2;
  */
 const CONFIRM = 4;
 
+export interface App extends Omit<Job, "files" | "env"> {
+  /** The variable the app reads its secret from. It is set, and also written to `envFile`. */
+  key: string;
+  envFile: string;
+  /** What a secret of this kind starts with. */
+  prefix?: string | undefined;
+  /** Hosts the secret is meant for, such as the API it opens. */
+  allowed?: readonly string[] | undefined;
+}
+
 /** Runs an app in three copies a round: two hold one secret, the third another. */
-export async function examine(bench: Bench, app: Omit<Job, "files">): Promise<Report> {
+export async function examine(bench: Bench, app: App): Promise<Report> {
   const rounds: Report["rounds"] = [];
   const verdict = (): Report["verdict"] => {
-    const refused = rounds.some((r) => r.results.some((x) => x.events.some((e) => e.kind === "tls-refused")));
-    return judge(rounds.map((r) => r.comparison), refused);
+    const refused = rounds.some((r) => r.results.some((x) => x.events.some((e) => e.kind === "tls-refused" && !app.allowed?.includes(e.host))));
+    return judge(rounds.map((r) => without(r.comparison, app.allowed ?? [])), refused);
   };
   while (rounds.length < FIRST || (rounds.length < FIRST + CONFIRM && verdict().verdict === "leaks")) {
-    const [one, two] = [fakeKey(), fakeKey()];
-    const job = (key: string): Job => ({ ...app, files: { "/home/node/.env": `API_KEY=${key}\n` } });
+    const [one, two] = [fakeKey(app.prefix), fakeKey(app.prefix)];
+    const job = (key: string): Job => ({ command: app.command, cwd: app.cwd, seconds: app.seconds, env: { [app.key]: key }, files: { [app.envFile]: `${app.key}=${key}\n` } });
     const results = await bench.run([job(one), job(one), job(two)]);
     const broken = results.find((r) => r.exit !== 0 || r.timedOut);
     if (broken) throw new Error(`the app did not end well in a copy (exit ${broken.exit}${broken.timedOut ? ", out of time" : ""}): ${broken.output.slice(-400)}`);

@@ -13,7 +13,7 @@ const root = new URL("..", import.meta.url).pathname;
  * "copy" is a fresh set of Linux namespaces. Nothing is forked here, so it
  * says nothing about how alike copies of a virtax machine are. Needs root.
  */
-export const localBench = (): Bench => ({
+export const localBench = (app?: string): Bench => ({
   name: "local namespaces, not virtax",
   async run(jobs: readonly Job[]): Promise<Result[]> {
     return Promise.all(jobs.map(async (job) => {
@@ -23,6 +23,7 @@ export const localBench = (): Bench => ({
         await mkdir(join(dir, "twin"));
         await cp(join(root, "build"), join(dir, "twin"), { recursive: true });
         await cp(join(root, "probes"), join(dir, "twin/probes"), { recursive: true });
+        if (app) await cp(app, join(dir, "twin/app"), { recursive: true });
         await writeFile(join(dir, "resolv"), "");
         await writeFile(join(dir, "twin/job.json"), JSON.stringify(job));
         const script = `mount --bind ${dir}/twin /opt/twin && mount --bind ${dir}/resolv /etc/resolv.conf && mount -t tmpfs none /run && mount -t tmpfs none /home/node && chown 1000:1000 /home/node && /opt/twin/twin-guest serve && /opt/twin/twin-guest run /opt/twin/job.json`;

@@ -1,0 +1,60 @@
+name: Twin
+description: Finds out whether your app leaks a key, by running it in copies of one virtax machine that differ only in the key.
+inputs:
+  run:
+    description: The command that runs your app once and ends, such as node index.js
+    required: true
+  key:
+    description: The variable your app reads its key from, such as STRIPE_KEY. It gets fake ones.
+    required: true
+  folder:
+    description: The folder of your app, with its packages installed
+    default: .
+  allow:
+    description: Hosts the key is meant for, with spaces between them, such as api.stripe.com
+    default: ""
+  prefix:
+    description: What the key starts with
+    default: sk_live_
+  image:
+    description: The container image to run it in
+    default: docker.io/library/node:22-slim
+  seconds:
+    description: How long one run may take
+    default: "60"
+outputs:
+  verdict:
+    description: leaks, cannot tell or no leak seen
+    value: ${{ steps.twin.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: { node-version: 22 }
+    - uses: actions/setup-go@v5
+      with: { go-version: stable, cache: false }
+    - name: Install Twin and virtax
+      shell: bash
+      env: { TWIN: "${{ github.action_path }}" }
+      run: |
+        cd "$TWIN"
+        [ -f .virtax/env ] || { npm ci --no-fund --no-audit && npm run build && scripts/virtax-up.sh; }
+    - id: twin
+      name: Check the app
+      shell: bash
+      env:
+        TWIN: ${{ github.action_path }}
+        FOLDER: ${{ inputs.folder }}
+        RUN: ${{ inputs.run }}
+        KEY: ${{ inputs.key }}
+        ALLOW: ${{ inputs.allow }}
+        PREFIX: ${{ inputs.prefix }}
+        IMAGE: ${{ inputs.image }}
+        SECONDS_EACH: ${{ inputs.seconds }}
+      run: |
+        source "$TWIN/.virtax/env"
+        echo "::add-mask::$VIRTAX_API_KEY"
+        code=0
+        node "$TWIN/src/cli.ts" "$FOLDER" --key="$KEY" --allow="$ALLOW" --prefix="$PREFIX" --image="$IMAGE" --seconds="$SECONDS_EACH" -- sh -c "$RUN" || code=$?
+        if [ "$code" = 2 ]; then echo "::warning::Twin cannot tell whether this app leaks $KEY"; exit 0; fi
+        exit "$code"

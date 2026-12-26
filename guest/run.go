@@ -68,6 +68,12 @@ func run(args []string) error {
 	if len(job.Command) == 0 || job.Seconds <= 0 {
 		return errors.New("a job needs a command and seconds")
 	}
+	if err := os.MkdirAll("/home/node", 0o755); err != nil {
+		return err
+	}
+	if err := os.Chown("/home/node", appUser, appUser); err != nil {
+		return err
+	}
 	for path, content := range job.Files {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return err

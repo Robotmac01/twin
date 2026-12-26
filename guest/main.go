@@ -1,5 +1,6 @@
-// twin-guest runs inside every copy. It has two commands:
+// twin-guest runs inside every copy. It has three commands:
 //
+//	twin-guest unpack  puts the app's folder in place
 //	twin-guest serve   pretends to be the internet and records what is sent to it
 //	twin-guest run     runs one app as an ordinary user and prints what it sent
 //
@@ -14,10 +15,12 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fail("usage: twin-guest serve | run")
+		fail("usage: twin-guest unpack | serve | run")
 	}
 	var err error
 	switch os.Args[1] {
+	case "unpack":
+		err = unpack(os.Args[2:])
 	case "serve":
 		err = serve(len(os.Args) > 2 && os.Args[2] == "--foreground")
 	case "run":

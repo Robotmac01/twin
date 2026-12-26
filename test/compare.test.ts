@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compare, judge } from "../src/compare.ts";
+import { compare, judge, without } from "../src/compare.ts";
 import type { Event, Result } from "../src/types.ts";
 
 const http = (at: number, body: string, path = "/"): Event => ({ at: at * 1000, kind: "http", host: "a.test", port: 443, method: "POST", path, headers: {}, body: Buffer.from(body).toString("base64") });
@@ -60,4 +60,16 @@ test("a pause counts only when it stands out from the worst noise anywhere", () 
 test("an app that refuses the recorder's certificate is never cleared", () => {
   const r = ran(http(1, "{}"));
   assert.equal(judge([compare([r, r], r)], true).verdict, "cannot tell");
+});
+
+test("a name that holds the secret moves every round and is still a leak", () => {
+  const dns = (name: string): Event => ({ at: 0, kind: "dns", host: `${name}.b.test`, port: 53 });
+  const round = (one: string, two: string) => compare([ran(dns(one)), ran(dns(one))], ran(dns(two)));
+  assert.equal(verdict(round("a", "b"), round("c", "d")), "leaks");
+});
+
+test("what goes to an allowed host is not a leak", () => {
+  const c = compare([ran(http(1, "A")), ran(http(1, "A"))], ran(http(1, "B")));
+  assert.equal(verdict(without(c, ["a.test"]), without(c, ["a.test"])), "no leak seen");
+  assert.equal(verdict(without(c, ["test"])), "leaks");
 });

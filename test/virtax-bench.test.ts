@@ -11,7 +11,7 @@ for (const start of ["forked", "booted"] as const) {
     const fake = await control({ exec: (ran) => ({ code: 0, output: ran.command.includes("run") ? answer : "" }) });
     const client = await connect({ endpoint: "fake.test", apiKey: "test" });
     try {
-      const bench = await virtaxBench(client, "docker.io/library/node:22-slim", start);
+      const bench = await virtaxBench(client, "docker.io/library/node:22-slim", start, () => {}, new Uint8Array(1024));
       const job = { command: ["true"], cwd: "/", seconds: 1 };
       const results = await bench.run([job, job, job]);
       assert.equal(results.length, 3);

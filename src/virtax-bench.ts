@@ -32,9 +32,9 @@ async function inside(client: Client, machine: OciMachine, command: readonly str
 
 /**
  * Prepares one machine from `image` and keeps it as a point. The machine has
- * no network card, so nothing an app sends in it can leave.
+ * no network card, so nothing an app sends in it can leave. `app` is a tar of the app's folder, put at /app.
  */
-export async function virtaxBench(client: Client, image: string, start: Start = "forked", say: (line: string) => void = () => {}): Promise<VirtaxBench> {
+export async function virtaxBench(client: Client, image: string, start: Start = "forked", say: (line: string) => void = () => {}, app?: Uint8Array): Promise<VirtaxBench> {
   const timings: Timing[] = [];
   const timed = async <T>(step: Timing["step"], work: () => Promise<T>): Promise<T> => {
     const began = performance.now();
@@ -71,6 +71,10 @@ export async function virtaxBench(client: Client, image: string, start: Start = 
     await client.machine.fs.mkdir(base, `${HOME}/probes`, { user: "root" });
     for (const file of await readdir(`${root}probes`)) {
       await client.machine.fs.write(base, `${HOME}/probes/${file}`, await readFile(`${root}probes/${file}`), { mode: 0o644, user: "root" });
+    }
+    if (app) {
+      await client.machine.fs.write(base, `${HOME}/app.tar`, app, { mode: 0o600, user: "root" });
+      await inside(client, base, [RECORDER, "unpack", `${HOME}/app.tar`, "/app"], 120);
     }
     await inside(client, base, [RECORDER, "serve"], 30);
     // A copy that boots by itself reads its disk as it is, so all of it has to be there.

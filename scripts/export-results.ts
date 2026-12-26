@@ -1,52 +1,58 @@
-/** Runs every probe app on the local bench and writes what the results page shows. Needs root. */
-import { writeFile } from "node:fs/promises";
-import { examine } from "../src/rounds.ts";
-import { localBench } from "../test/local-bench.ts";
+/** Turns a recorded noise test into what the results page shows: `node scripts/export-results.ts noise-forked.json`. */
+import { readFile, writeFile } from "node:fs/promises";
+import type { Difference } from "../src/compare.ts";
+import type { Report } from "../src/rounds.ts";
 
 const APPS = ["plain", "scrambled", "size", "timing", "honest", "honest-noisy", "encrypted"];
-/** Long values are cut: random bytes say nothing beyond that they differ. */
-const short = (v: string | null, where: string): string => {
-  if (v === null) return "nothing";
-  const plain = v.replace(/^"|"$/g, "").replace("sk_live_", "");
-  const most = / body$/.test(where) ? 6 : 16;
-  return plain.length > most ? `${plain.slice(0, most)}...` : plain;
-};
+/** app.js knows some kinds of parts by their place in this list, so new ones only go at the end. */
+const kinds = ["sent", "path[1]", "path[2]", "header.accept", "header.accept-encoding", "header.accept-language", "header.connection", "header.content-length", "header.content-type", "header.host", "header.sec-fetch-mode", "header.user-agent", "body(length)", "body(size)", "body.version", "body.platform", "body.k", "pause", "body.build", "body", "header.x-request-id", "body.id", "body.at", "body.pid", "body.dice", "body.blob"];
+const kind = (part: string): number => (kinds.includes(part) ? kinds.indexOf(part) : kinds.push(part) - 1);
+const [LENGTH, BYTES, PAUSE] = [kind("header.content-length"), kind("body(length)"), kind("pause")];
 
+/** Long values are cut: random bytes say nothing beyond that they differ. */
+const short = (v: string | null, k: number): string => {
+  const plain = (v ?? "nothing").replace(/^"|"$/g, "").replace("sk_live_", "").replace(" ms", "");
+  const text = plain.slice(0, kinds[k] === "body" ? 6 : 8);
+  if (/[| ~!]/.test(text)) throw new Error(`cannot write ${text}`);
+  return text;
+};
 /** `POST stats.example.net:443 #2 header.host` becomes ["POST stats #2", "header.host"]. */
 const cut = (where: string): [string, string] => {
   const [, message, part] = /^(\S+ \S+ #\d+) ?(.*)$/.exec(where.replace(/\.example\.(com|net):\d+/, ""))!;
   return [message!, part || "sent"];
 };
 
-// Every app sends the same few parts again and again, so each kind of part is written once.
-const kinds: string[] = [];
-const kind = (part: string): number => (kinds.includes(part) ? kinds.indexOf(part) : kinds.push(part) - 1);
+const file = process.argv[2];
+if (!file) throw new Error("name the recorded file");
+const { at, rows } = JSON.parse(await readFile(file, "utf8")) as { at: string; rows: { app: string; report?: Report }[] };
 
-const apps = [];
-for (const app of APPS) {
-  const { verdict, rounds } = await examine(localBench(), { command: [process.execPath, `/opt/twin/probes/${app}.mjs`], cwd: "/opt/twin/probes", seconds: 30 });
-  // The order in which parts were first seen, which is the order they were sent in.
-  const names = [...new Set(rounds.flatMap((r) => r.comparison.names))];
-  apps.push({
-    app,
-    verdict: verdict.verdict,
-    // [message, kinds of its parts], in the order sent.
-    messages: names.map(cut).reduce<[string, number[]][]>((all, [message, part]) => {
-      const last = all.find(([m]) => m === message);
-      if (last) last[1].push(kind(part));
-      else all.push([message, [kind(part)]]);
-      return all;
-    }, []),
-    rounds: rounds.map(({ comparison, results }) => ({
-      // Parts that differ: [message, kind, 1 when the secret changed it or 0 for noise, copy 1, copy 2, copy 3].
-      // A copy that saw what copy 1 saw is written as 0.
-      off: comparison.differences.map((d) => {
-        const [message, part] = cut(d.where);
-        const saw = d.saw.map((v) => short(v, d.where));
-        return [message, kind(part), d.why === "secret" ? 1 : 0, ...saw.map((v, i) => (i > 0 && d.saw[i] === d.saw[0] ? 0 : v))];
-      }),
-      at: results.map((r) => r.events.filter((e) => e.kind === "http").map((e) => Math.round(e.at / 1000))),
-    })),
-  });
-}
-await writeFile("results/site.json", JSON.stringify({ kinds, apps }));
+const apps = APPS.map((app) => {
+  const report = rows.find((r) => r.app === app)?.report;
+  if (!report) throw new Error(`no report of ${app}`);
+  const messages: [string, number[]][] = [];
+  for (const where of new Set(report.rounds.flatMap((r) => r.comparison.names))) {
+    const [message, part] = cut(where);
+    const known = messages.find(([m]) => m === message);
+    if (known) known[1].push(kind(part));
+    else messages.push([message, [kind(part)]]);
+  }
+  const place = (d: Difference): [number, number] => {
+    const [message, part] = cut(d.where);
+    return [messages.findIndex(([m]) => m === message), kind(part)];
+  };
+  return [app, report.verdict.verdict, messages, report.rounds.map(({ comparison, results }) => {
+    const sizes = new Set(comparison.differences.map(place).filter(([, k]) => k === BYTES).map(([m]) => m));
+    const off = comparison.differences.flatMap((d) => {
+      const [m, k] = place(d);
+      // The page adds the length header back wherever the size differs.
+      if (k === LENGTH && sizes.has(m)) return [];
+      const saw = d.saw.map((v) => short(v, k));
+      if (d.saw[0] === d.saw[1]) saw.splice(1, 1);
+      return [`${m}.${k}${d.why === "secret" ? "!" : "~"}${saw.join("|")}`];
+    });
+    return [off.join(" "), results.map((r) => r.events.filter((e) => e.kind === "http").map((e) => Math.round(e.at / 1000)).join(",")).join(" ")];
+  })];
+});
+const page = await readFile("site/data.js", "utf8");
+const reader = page.slice(page.indexOf("\nTWIN.apps="));
+await writeFile("site/data.js", `var TWIN=${JSON.stringify({ at, kinds, apps })};${reader}`);

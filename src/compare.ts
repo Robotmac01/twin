@@ -104,19 +104,30 @@ export function compare(same: readonly [Result, Result], other: Result): Compari
   return { names, parts, equal: parts - differences.filter((d) => !d.where.endsWith(" pause")).length, differences };
 }
 
+/** The host in a place such as `POST api.example.com:443 #1 body.k`. */
+export const hostOf = (where: string): string => /^\S+ (\S+):\d+ #\d+/.exec(where)?.[1] ?? "";
+
+/** Leaves out what was sent to hosts the secret is meant for. */
+export const without = (c: Comparison, allowed: readonly string[]): Comparison =>
+  ({ ...c, differences: c.differences.filter((d) => !allowed.includes(hostOf(d.where))) });
+
 export type Verdict = "leaks" | "cannot tell" | "no leak seen";
 
 /**
  * A leak has to show in every round, each with new secrets, because one odd
- * run in three would otherwise look like one. A pause counts in any place, since each secret
- * moves other pauses; everything else has to show in the same place.
+ * run in three would otherwise look like one. It has to show in the same place, except for what
+ * each secret moves elsewhere: a pause, or a name that holds the secret, such as a looked-up host,
+ * which only copies with that secret have.
  */
 export function judge(rounds: readonly Comparison[], refused: boolean): { verdict: Verdict; proof: string[]; unknown: string[] } {
   const places = rounds.map((r) => new Set(r.differences.filter((d) => d.why === "secret").map((d) => d.where)));
   const first = places[0] ?? new Set<string>();
   const proof = [...first].filter((where) => !where.endsWith(" pause") && places.every((p) => p.has(where)));
-  const pauses = places.map((p) => [...p].filter((w) => w.endsWith(" pause")));
-  if (rounds.length > 0 && pauses.every((p) => p.length > 0)) proof.push(...pauses[0]!);
+  const moving: ((d: Difference) => boolean)[] = [(d) => d.where.endsWith(" pause"), (d) => d.saw.includes(null)];
+  for (const moves of moving) {
+    const found = rounds.map((r) => r.differences.filter((d) => d.why === "secret" && moves(d)).map((d) => d.where));
+    if (found.length > 0 && found.every((f) => f.length > 0)) proof.push(...found[0]!.filter((w) => !proof.includes(w)));
+  }
   const unknown = [...new Set(rounds.flatMap((r) => r.differences.filter((d) => d.why === "noise").map((d) => d.where)))];
   if (refused) unknown.push("a connection the app would not let the recorder read");
   return { verdict: proof.length > 0 ? "leaks" : unknown.length > 0 ? "cannot tell" : "no leak seen", proof, unknown };
