@@ -1,0 +1,60 @@
+name: ci
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: Tests without virtax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: npm ci && npm run build && npm run check
+      - run: sudo mkdir -p /opt/twin /home/node && sudo env "PATH=$PATH" npm test
+
+  noise:
+    name: Real virtax, ${{ matrix.start }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        start: [forked, booted]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: npm ci && npm run build
+      - name: Install virtax
+        timeout-minutes: 12
+        run: |
+          uname -r; nproc; free -h; df -h /
+          scripts/virtax-up.sh
+      - name: Noise test
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          node src/noise.ts ${{ matrix.start }}
+      - name: Logs of virtax
+        if: failure()
+        run: |
+          sudo journalctl --no-pager -n 200 -u 'virtax-*' || true
+          sudo dmesg | tail -n 40 || true
+      # results/ only: .virtax/ holds the cluster's keys.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: noise-${{ matrix.start }}
+          path: results/
+          if-no-files-found: ignore
