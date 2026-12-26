@@ -72,7 +72,9 @@ const summary = [
 ].join("\n");
 
 await mkdir("results", { recursive: true });
-await writeFile(`results/noise-${start}.json`, JSON.stringify({ start, image: IMAGE, at: new Date().toISOString(), rows, timings: bench.timings }, null, 1));
+// What each copy sent is in the comparison already. The fake keys lose the start that makes them look like real ones.
+const written = JSON.stringify({ start, image: IMAGE, at: new Date().toISOString(), rows, timings: bench.timings }, (k, v: unknown) => (k === "body" || k === "headers" ? undefined : v), 1);
+await writeFile(`results/noise-${start}.json`, written.replaceAll("sk_live_", "fake_"));
 if (process.env["GITHUB_STEP_SUMMARY"]) await appendFile(process.env["GITHUB_STEP_SUMMARY"], summary);
 console.log(`\n${summary}`);
 process.exitCode = wrong.length > 0 ? 1 : 0;

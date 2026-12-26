@@ -26,7 +26,7 @@ export const localBench = (app?: string): Bench => ({
         if (app) await cp(app, join(dir, "twin/app"), { recursive: true });
         await writeFile(join(dir, "resolv"), "");
         await writeFile(join(dir, "twin/job.json"), JSON.stringify(job));
-        const script = `mount --bind ${dir}/twin /opt/twin && mount --bind ${dir}/resolv /etc/resolv.conf && mount -t tmpfs none /run && mount -t tmpfs none /home/node && chown 1000:1000 /home/node && /opt/twin/twin-guest serve && /opt/twin/twin-guest run /opt/twin/job.json`;
+        const script = `mount --bind ${dir}/twin /opt/twin && mount -t tmpfs none /run && names=$(readlink -m /etc/resolv.conf) && mkdir -p "$(dirname "$names")" && { [ -e "$names" ] || touch "$names"; } && mount --bind ${dir}/resolv "$names" && mount -t tmpfs none /home/node && chown 1000:1000 /home/node && /opt/twin/twin-guest serve && /opt/twin/twin-guest run /opt/twin/job.json`;
         const { stdout } = await exec("unshare", ["-n", "-m", "-p", "-f", "--mount-proc", "--kill-child", "sh", "-c", script], { maxBuffer: 64 << 20 });
         return JSON.parse(stdout) as Result;
       } finally {

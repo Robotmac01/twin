@@ -11,7 +11,7 @@ const [LENGTH, BYTES, PAUSE] = [kind("header.content-length"), kind("body(length
 
 /** Long values are cut: random bytes say nothing beyond that they differ. */
 const short = (v: string | null, k: number): string => {
-  const plain = (v ?? "nothing").replace(/^"|"$/g, "").replace("sk_live_", "").replace(" ms", "");
+  const plain = (v ?? "nothing").replace(/^"|"$/g, "").replace("fake_", "").replace(" ms", "");
   const text = plain.slice(0, kinds[k] === "body" ? 6 : 8);
   if (/[| ~!]/.test(text)) throw new Error(`cannot write ${text}`);
   return text;

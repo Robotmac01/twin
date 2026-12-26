@@ -93,7 +93,8 @@ func serve(foreground bool) error {
 			}
 			time.Sleep(25 * time.Millisecond)
 		}
-		return fmt.Errorf("the recorder did not start, see %s/serve.log", home)
+		why, _ := os.ReadFile(home + "/serve.log")
+		return fmt.Errorf("the recorder did not start: %s", why)
 	}
 	if err := holdTheWorld(); err != nil {
 		return err
