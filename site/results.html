@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Dashboard: Twin</title>
+<meta name="description" content="What seven tested apps sent, in every copy and every round.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050014">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@6/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@6/index.css">
+<link rel="stylesheet" href="/s.css">
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="/"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="17" cy="9" r="7" fill="none" stroke="#a884ff" stroke-width="2.4"/><circle cx="13" cy="17" r="7" fill="#ff6fd0"/></svg>Twin</a><a class="b two" href="/">Home</a></div></header>
+<main class="board"><div class="wrap"><h1>Results</h1></div>
+<div class="wrap"><div class="bento" id="bento">
+<div class="card"><span class="dim" id="name"></span><strong class="say" id="verdict"></strong><p id="does"></p><div class="rounds" id="rounds"></div></div>
+<div class="card w r2"><div class="row"><h3 id="what"></h3><div class="key"><span style="--c:#b8a2ff">Copy 1</span><span style="--c:#6f8cff">Copy 2</span><span style="--c:#ff6fd0">Copy 3, other key</span></div></div><div class="plot" id="plot"></div><div class="read" id="read"></div></div>
+<div class="card w c"><div class="row"><h3>Tested apps</h3><div class="key sq"><span class="leaks">Leaks</span><span class="cannot">Cannot tell</span><span class="no">No leak seen</span></div></div><div class="nums" id="nums"></div><div class="map" id="map"></div></div>
+<div class="card r3"><div class="row"><h3>What gave it away</h3><span class="dim">Share that stayed equal</span></div><svg class="radar" id="radar" viewBox="0 0 330 300"></svg><div class="kinds" id="kinds"></div></div>
+<div class="card all r4"><h3 id="in"></h3><div class="scroll" id="table"></div></div>
+</div></div>
+<p class="wrap note">Recorded from apps written for this test, on our own setup, not on virtax yet. Keys are fake.</p>
+</main>
+<script src="/data.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
